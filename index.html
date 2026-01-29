@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTD6 CHIMPS Database</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#FF3366">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BTD6 CHIMPS">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF3366;
+            --secondary: #00D9FF;
+            --tertiary: #FFD700;
+            --bg-dark: #0A0E27;
+            --bg-card: #1A1F3A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A8B2D1;
+            --tier-s: #FFD700;
+            --tier-a: #FF6B9D;
+            --tier-b: #4ECDC4;
+            --accent-glow: rgba(255, 51, 102, 0.3);
+        }
+
+        body {
+            font-family: 'Space Mono', monospace;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(255, 51, 102, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(0, 217, 255, 0.1) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .app-header {
+            text-align: center;
+            padding: 3rem 1rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+            z-index: 0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.5; }
+        }
+
+        .app-header > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 4rem;
+            letter-spacing: 0.05em;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--tertiary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px var(--accent-glow);
+            margin-bottom: 0.5rem;
+            animation: title-entrance 1s ease-out;
+        }
+
+        @keyframes title-entrance {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fade-in 0.8s ease-out 0.3s forwards;
+        }
+
+        @keyframes fade-in {
+            to { opacity: 1; }
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            padding: 2rem 1rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            background: var(--bg-card);
+            border: 2px solid transparent;
+            padding: 0.75rem 2rem;
+            cursor: pointer;
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .nav-tab:hover::before {
+            left: 100%;
+        }
+
+        .nav-tab:hover {
+            border-color: var(--primary);
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: var(--text-primary);
+            border-color: var(--secondary);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .content-area {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem 4rem;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .filter-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--text-secondary);
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            background: var(--bg-card);
+            border: 2px solid var(--text-secondary);
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.3);
+        }
+
+        .search-box::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            animation: grid-entrance 0.6s ease-out;
+        }
+
+        @keyframes grid-entrance {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 2px solid transparent;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            border-color: var(--secondary);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-family: 'Bangers', cursive;
+            font-size: 1.5rem;
+            letter-spacing: 0.05em;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .tier-badge {
+            padding: 0.25rem 0.75rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .tier-S { background: var(--tier-s); color: var(--bg-dark); }
+        .tier-A { background: var(--tier-a); color: var(--text-primary); }
+        .tier-B { background: var(--tier-b); color: var(--bg-dark); }
+
+        .card-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .card-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .card-description {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .tag {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .difficulty-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.85rem;
+        }
+
+        .difficulty-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .difficulty-1, .difficulty-2, .difficulty-3 { color: #4ECDC4; }
+        .difficulty-4, .difficulty-5, .difficulty-6 { color: #FFD700; }
+        .difficulty-7, .difficulty-8 { color: #FF6B9D; }
+        .difficulty-9, .difficulty-10 { color: #FF3366; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 14, 39, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: modal-fade-in 0.3s ease-out;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        @keyframes modal-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 2px solid var(--secondary);
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 2rem;
+            position: relative;
+            animation: modal-slide-in 0.4s ease-out;
+        }
+
+        @keyframes modal-slide-in {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: transparent;
+            border: 2px solid var(--text-secondary);
+            color: var(--text-secondary);
+            width: 40px;
+            height: 40px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: rotate(90deg);
+        }
+
+        .modal-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-title {
+            font-family: 'Bangers', cursive;
+            font-size: 2.5rem;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-section {
+            margin-bottom: 2rem;
+        }
+
+        .modal-section-title {
+            font-family: 'Bangers', cursive;
+            font-size: 1.3rem;
+            color: var(--secondary);
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        .modal-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .modal-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .modal-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-left: 3px solid var(--primary);
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .hero-card {
+            background: var(--bg-card);
+            border: 2px solid transparent;
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .hero-card:hover {
+            border-color: var(--secondary);
+            transform: translateY(-3px);
+        }
+
+        .hero-name {
+            font-family: 'Bangers', cursive;
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero-notes {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .rounds-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .round-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .round-number {
+            font-family: 'Bangers', cursive;
+            font-size: 1.5rem;
+            color: var(--tertiary);
+            margin-bottom: 0.5rem;
+        }
+
+        .round-description {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .nav-tab {
+                width: 100%;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+
+            .modal-title {
+                font-size: 2rem;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Load database from external file -->
+    <script src="btd6_database.js"></script>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Sanitize search input to prevent XSS
+        function sanitizeInput(input) {
+            if (typeof input !== 'string') return '';
+            return input.replace(/[<>]/g, '');
+        }
+
+        // Check if database loaded
+        if (typeof DATABASE === 'undefined') {
+            document.getElementById('root').innerHTML =
+                '<p style="color: red; padding: 2rem;">Error: Could not load database. Make sure btd6_database.js is in the same folder.</p>';
+            throw new Error('DATABASE not loaded');
+        }
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('strategies');
+            const [tierFilter, setTierFilter] = useState('all');
+            const [difficultyFilter, setDifficultyFilter] = useState('all');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedItem, setSelectedItem] = useState(null);
+
+            // Handle search input with sanitization
+            const handleSearchChange = (e) => {
+                setSearchTerm(sanitizeInput(e.target.value));
+            };
+
+            const filteredStrategies = useMemo(() => {
+                return DATABASE.strategies.filter(s => {
+                    if (tierFilter !== 'all' && s.tier !== tierFilter) return false;
+                    if (searchTerm && !s.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+                        !s.hero.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+                    return true;
+                });
+            }, [tierFilter, searchTerm]);
+
+            const filteredMaps = useMemo(() => {
+                let maps = [];
+                if (difficultyFilter === 'all') {
+                    maps = [...DATABASE.maps.intermediate, ...DATABASE.maps.advanced, ...DATABASE.maps.expert];
+                } else {
+                    maps = DATABASE.maps[difficultyFilter] || [];
+                }
+
+                if (searchTerm) {
+                    maps = maps.filter(m =>
+                        m.name.toLowerCase().includes(searchTerm.toLowerCase())
+                    );
+                }
+
+                return maps;
+            }, [difficultyFilter, searchTerm]);
+
+            const usableHeroes = DATABASE.heroes.filter(h => h.tier !== 'EXCLUDED' && h.tier !== 'F');
+
+            return (
+                <div>
+                    <header className="app-header">
+                        <h1>BTD6 CHIMPS</h1>
+                        <p className="subtitle">Strategy Database</p>
+                    </header>
+
+                    <nav className="nav-tabs">
+                        <button
+                            className={`nav-tab ${activeTab === 'strategies' ? 'active' : ''}`}
+                            onClick={() => { setActiveTab('strategies'); setSearchTerm(''); }}
+                        >
+                            Strategies
+                        </button>
+                        <button
+                            className={`nav-tab ${activeTab === 'maps' ? 'active' : ''}`}
+                            onClick={() => { setActiveTab('maps'); setSearchTerm(''); }}
+                        >
+                            Maps
+                        </button>
+                        <button
+                            className={`nav-tab ${activeTab === 'heroes' ? 'active' : ''}`}
+                            onClick={() => { setActiveTab('heroes'); setSearchTerm(''); }}
+                        >
+                            Heroes
+                        </button>
+                        <button
+                            className={`nav-tab ${activeTab === 'rounds' ? 'active' : ''}`}
+                            onClick={() => { setActiveTab('rounds'); setSearchTerm(''); }}
+                        >
+                            Critical Rounds
+                        </button>
+                    </nav>
+
+                    <div className="content-area">
+                        {activeTab === 'strategies' && (
+                            <>
+                                <div className="filter-bar">
+                                    <div className="filter-group">
+                                        <span className="filter-label">Tier:</span>
+                                        {['all', 'S', 'A', 'B'].map(tier => (
+                                            <button
+                                                key={tier}
+                                                className={`filter-btn ${tierFilter === tier ? 'active' : ''}`}
+                                                onClick={() => setTierFilter(tier)}
+                                            >
+                                                {tier === 'all' ? 'All' : tier}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <input
+                                        type="text"
+                                        className="search-box"
+                                        placeholder="Search strategies or heroes..."
+                                        value={searchTerm}
+                                        onChange={handleSearchChange}
+                                    />
+                                </div>
+
+                                <div className="grid">
+                                    {filteredStrategies.map(strategy => (
+                                        <div
+                                            key={strategy.id}
+                                            className="card"
+                                            onClick={() => setSelectedItem({ type: 'strategy', data: strategy })}
+                                        >
+                                            <div className="card-header">
+                                                <div>
+                                                    <h3 className="card-title">{strategy.name}</h3>
+                                                </div>
+                                                <span className={`tier-badge tier-${strategy.tier}`}>
+                                                    {strategy.tier}-TIER
+                                                </span>
+                                            </div>
+                                            <div className="card-meta">
+                                                <span>{strategy.approxCost}</span>
+                                                <span>{strategy.difficulty}</span>
+                                                <span>{strategy.hero}</span>
+                                            </div>
+                                            <p className="card-description">{strategy.whyItWorks}</p>
+                                            <div className="card-tags">
+                                                {strategy.mapTypes.slice(0, 3).map(type => (
+                                                    <span key={type} className="tag">{type}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </>
+                        )}
+
+                        {activeTab === 'maps' && (
+                            <>
+                                <div className="filter-bar">
+                                    <div className="filter-group">
+                                        <span className="filter-label">Difficulty:</span>
+                                        {['all', 'intermediate', 'advanced', 'expert'].map(diff => (
+                                            <button
+                                                key={diff}
+                                                className={`filter-btn ${difficultyFilter === diff ? 'active' : ''}`}
+                                                onClick={() => setDifficultyFilter(diff)}
+                                            >
+                                                {diff.charAt(0).toUpperCase() + diff.slice(1)}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <input
+                                        type="text"
+                                        className="search-box"
+                                        placeholder="Search maps..."
+                                        value={searchTerm}
+                                        onChange={handleSearchChange}
+                                    />
+                                </div>
+
+                                <div className="grid">
+                                    {filteredMaps.map((map, index) => (
+                                        <div
+                                            key={`${map.name}-${index}`}
+                                            className="card"
+                                            onClick={() => setSelectedItem({ type: 'map', data: map })}
+                                        >
+                                            <div className="card-header">
+                                                <div>
+                                                    <h3 className="card-title">{map.name}</h3>
+                                                </div>
+                                                <span className={`difficulty-badge difficulty-${map.difficulty}`}>
+                                                    {[...Array(map.difficulty)].map((_, i) => (
+                                                        <span key={i} className="difficulty-dot"></span>
+                                                    ))}
+                                                </span>
+                                            </div>
+                                            <p className="card-description">{map.notes}</p>
+                                            <div className="card-tags">
+                                                {map.characteristics.map(char => (
+                                                    <span key={char} className="tag">{char}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </>
+                        )}
+
+                        {activeTab === 'heroes' && (
+                            <div className="hero-grid">
+                                {usableHeroes.map(hero => (
+                                    <div key={hero.name} className="hero-card">
+                                        <span className={`tier-badge tier-${hero.tier}`}>{hero.tier}</span>
+                                        <h3 className="hero-name">{hero.name}</h3>
+                                        <p className="hero-notes">{hero.notes}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {activeTab === 'rounds' && (
+                            <div className="rounds-list">
+                                {Object.entries(DATABASE.criticalRounds).map(([round, desc]) => (
+                                    <div key={round} className="round-item">
+                                        <div className="round-number">{round.toUpperCase()}</div>
+                                        <div className="round-description">{desc}</div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {selectedItem && (
+                        <div className="modal-overlay" onClick={() => setSelectedItem(null)}>
+                            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                                <button className="modal-close" onClick={() => setSelectedItem(null)}>x</button>
+
+                                {selectedItem.type === 'strategy' && (
+                                    <>
+                                        <div className="modal-header">
+                                            <h2 className="modal-title">{selectedItem.data.name}</h2>
+                                            <span className={`tier-badge tier-${selectedItem.data.tier}`}>
+                                                {selectedItem.data.tier}-TIER
+                                            </span>
+                                        </div>
+
+                                        <div className="info-grid">
+                                            <div className="info-item">
+                                                <div className="info-label">Cost</div>
+                                                <div className="info-value">{selectedItem.data.approxCost}</div>
+                                            </div>
+                                            <div className="info-item">
+                                                <div className="info-label">Difficulty</div>
+                                                <div className="info-value">{selectedItem.data.difficulty}</div>
+                                            </div>
+                                            <div className="info-item">
+                                                <div className="info-label">Hero</div>
+                                                <div className="info-value">{selectedItem.data.hero}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Why It Works</h3>
+                                            <p>{selectedItem.data.whyItWorks}</p>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Core Setup</h3>
+                                            <ul className="modal-list">
+                                                {selectedItem.data.coreSetup.map((item, i) => (
+                                                    <li key={i}>{item}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Strengths</h3>
+                                            <ul className="modal-list">
+                                                {selectedItem.data.strengths.map((item, i) => (
+                                                    <li key={i}>{item}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Weaknesses</h3>
+                                            <ul className="modal-list">
+                                                {selectedItem.data.weaknesses.map((item, i) => (
+                                                    <li key={i}>{item}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Critical Rounds</h3>
+                                            <p>{selectedItem.data.criticalRounds}</p>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Map Types</h3>
+                                            <div className="card-tags">
+                                                {selectedItem.data.mapTypes.map(type => (
+                                                    <span key={type} className="tag">{type}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {selectedItem.data.notes && (
+                                            <div className="modal-section">
+                                                <h3 className="modal-section-title">Notes</h3>
+                                                <p>{selectedItem.data.notes}</p>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                                {selectedItem.type === 'map' && (
+                                    <>
+                                        <div className="modal-header">
+                                            <h2 className="modal-title">{selectedItem.data.name}</h2>
+                                            <span className={`difficulty-badge difficulty-${selectedItem.data.difficulty}`}>
+                                                Difficulty: {selectedItem.data.difficulty}/10
+                                            </span>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Overview</h3>
+                                            <p>{selectedItem.data.notes}</p>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Characteristics</h3>
+                                            <div className="card-tags">
+                                                {selectedItem.data.characteristics.map(char => (
+                                                    <span key={char} className="tag">{char}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="modal-section">
+                                            <h3 className="modal-section-title">Recommended Strategies</h3>
+                                            <ul className="modal-list">
+                                                {selectedItem.data.recommendedStrategies.map(stratId => {
+                                                    const strat = DATABASE.strategies.find(s => s.id === stratId);
+                                                    return strat ? <li key={stratId}>{strat.name}</li> : null;
+                                                })}
+                                            </ul>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./service-worker.js');
+}
+</script>
+</body>
+</html>
